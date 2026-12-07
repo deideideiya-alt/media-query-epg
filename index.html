@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>海外媒资 · 媒资查询（查看节目单）</title>
+<style>
+  :root{
+    --primary:#1677ff;
+    --primary-hover:#4096ff;
+    --text:#1d2129;
+    --text-2:#4e5969;
+    --text-3:#86909c;
+    --border:#e5e8ef;
+    --border-input:#dcdee3;
+    --bg:#f2f4f7;
+    --card:#fff;
+    --sidebar:#0d1a2b;
+    --sidebar-active:#1677ff;
+    --thead:#f7f8fa;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+    font-size:13px;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;
+  }
+  button,input,select{font-family:inherit;font-size:inherit;color:inherit;}
+  button{cursor:pointer;}
+  a{color:var(--primary);text-decoration:none;}
+  .app{display:flex;min-height:100vh;}
+
+  /* ---------- 左侧导航 ---------- */
+  .sidebar{
+    width:208px;flex:0 0 208px;background:var(--sidebar);color:#c9d2df;
+    display:flex;flex-direction:column;min-height:100vh;position:sticky;top:0;height:100vh;
+  }
+  .brand{
+    height:64px;display:flex;align-items:center;gap:10px;padding:0 20px;
+    color:#fff;font-size:15px;font-weight:600;letter-spacing:.5px;border-bottom:1px solid rgba(255,255,255,.06);
+  }
+  .brand-mark{
+    width:22px;height:22px;display:grid;place-items:center;position:relative;
+  }
+  .brand-mark::before{
+    content:"";position:absolute;width:15px;height:15px;border:2px solid #fff;
+    transform:rotate(45deg);border-radius:2px;
+  }
+  .brand-mark::after{content:"";position:absolute;width:5px;height:5px;background:#fff;transform:rotate(45deg);}
+  .nav{flex:1;overflow-y:auto;padding:12px 0 24px;}
+  .nav-item{
+    height:38px;display:flex;align-items:center;gap:10px;padding:0 20px;
+    color:#a8b4c4;cursor:pointer;font-size:13px;border-left:3px solid transparent;
+    transition:background .15s,color .15s;
+  }
+  .nav-item:hover{background:rgba(255,255,255,.06);color:#fff;}
+  .nav-item .ico{width:14px;height:14px;flex:0 0 14px;opacity:.8;}
+  .nav-item .chev{margin-left:auto;font-size:10px;opacity:.65;}
+  .nav-item.sub{padding-left:44px;font-size:12.5px;height:34px;}
+  .nav-item.active{background:var(--sidebar-active);color:#fff;border-left-color:#69a9ff;}
+  .nav-item.active .ico{opacity:1;}
+
+  /* ---------- 主区域 ---------- */
+  .main{flex:1;min-width:0;display:flex;flex-direction:column;}
+  .topbar{
+    height:56px;background:#fff;border-bottom:1px solid var(--border);
+    display:flex;align-items:center;justify-content:space-between;padding:0 24px;flex:0 0 56px;
+  }
+  .icon-btn{
+    width:28px;height:28px;border:0;background:transparent;color:#59636f;border-radius:4px;
+    display:grid;place-items:center;
+  }
+  .icon-btn:hover{background:#f2f3f5;}
+  .user{display:flex;align-items:center;gap:8px;color:var(--text-2);font-size:13px;}
+  .user svg{color:#86909c;}
+  .content{padding:14px 20px 28px;flex:1;min-width:0;}
+  .crumb{font-size:12px;color:var(--text-3);margin:2px 0 12px;}
+  .crumb span{margin:0 6px;color:#c9cdd4;}
+  .card{background:var(--card);border-radius:3px;border:1px solid #eef0f4;}
+
+  /* ---------- 筛选区 ---------- */
+  .filters{padding:16px 20px 14px;margin-bottom:12px;}
+  .filter-grid{display:grid;grid-template-columns:repeat(6,minmax(150px,1fr));gap:12px 16px;align-items:end;}
+  .field{min-width:0;}
+  .field label{display:block;font-size:12px;color:var(--text-2);margin-bottom:6px;}
+  .control{
+    height:30px;width:100%;border:1px solid var(--border-input);border-radius:3px;background:#fff;
+    display:flex;align-items:center;position:relative;padding:0 8px;transition:border-color .15s,box-shadow .15s;
+  }
+  .control:focus-within{border-color:var(--primary);box-shadow:0 0 0 2px rgba(22,119,255,.12);}
+  .control select{
+    appearance:none;-webkit-appearance:none;border:0;outline:0;background:transparent;width:100%;height:100%;
+    padding:0 16px 0 0;color:var(--text);font-size:12.5px;cursor:pointer;min-width:0;
+  }
+  .control select:invalid,.control select[data-empty="true"]{color:var(--text-3);}
+  .control input{border:0;outline:0;width:100%;height:100%;font-size:12.5px;background:transparent;}
+  .control input::placeholder{color:#b8bfc9;}
+  .control::after{
+    content:"";position:absolute;right:9px;top:12px;width:6px;height:6px;
+    border-right:1px solid #a9b0ba;border-bottom:1px solid #a9b0ba;transform:rotate(45deg);pointer-events:none;
+  }
+  .control input[type="date"]{padding-right:0;}
+  .control input[type="date"]::-webkit-calendar-picker-indicator{
+    width:14px;height:14px;opacity:.55;cursor:pointer;
+  }
+  .chip-clear{
+    position:absolute;right:22px;top:5px;width:20px;height:20px;line-height:18px;text-align:center;
+    border:0;background:transparent;color:#b8bfc9;font-size:14px;border-radius:3px;padding:0;
+  }
+  .chip-clear:hover{color:var(--text-2);background:#f2f3f5;}
+  .chip-clear[hidden]{display:none;}
+  .filter-actions{display:flex;align-items:center;gap:8px;padding-bottom:0;}
+  .help{
+    width:16px;height:16px;border-radius:50%;border:1px solid var(--primary);color:var(--primary);
+    background:#fff;font-size:11px;line-height:14px;text-align:center;padding:0;margin-right:4px;
+  }
+
+  /* ---------- 按钮 ---------- */
+  .btn{
+    height:28px;padding:0 13px;border-radius:3px;border:1px solid var(--border-input);
+    background:#fff;color:var(--text-2);font-size:12.5px;white-space:nowrap;
+    display:inline-flex;align-items:center;justify-content:center;gap:4px;transition:all .15s;
+  }
+  .btn:hover{border-color:var(--primary);color:var(--primary);}
+  .btn-primary{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .btn-primary:hover{background:var(--primary-hover);border-color:var(--primary-hover);color:#fff;}
+  .btn-soft{background:#e8f3ff;border-color:#cfe4ff;color:var(--primary);}
+  .btn-soft:hover{background:#d8eaff;}
+  .btn:disabled,.btn[disabled]{background:#f5f6f8;border-color:#e5e8ef;color:#c2c7d0;cursor:not-allowed;}
+  .btn:disabled:hover,.btn[disabled]:hover{border-color:#e5e8ef;color:#c2c7d0;}
+  .btn-sm{height:24px;padding:0 9px;font-size:12px;}
+
+  /* ---------- 工具栏 / 表格 ---------- */
+  .table-card{padding:0 0 10px;}
+  .toolbar{
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px;
+  }
+  .toolbar .lang-select{width:170px;}
+  .table-scroll{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;min-width:1080px;}
+  th,td{
+    text-align:left;padding:0 10px;height:36px;border-bottom:1px solid #edf0f4;
+    font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  th{background:var(--thead);color:#4e5969;font-weight:500;height:34px;}
+  tbody tr:hover{background:#f8fbff;}
+  tbody tr:last-child td{border-bottom:0;}
+  td.id-cell{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--text-2);}
+  td.op-cell{white-space:nowrap;}
+  .op-link{border:0;background:transparent;padding:0 6px;color:var(--primary);font-size:12px;}
+  .op-link:first-child{padding-left:0;}
+  .op-link:hover{text-decoration:underline;}
+  .op-sep{color:#dcdfe6;font-size:11px;}
+  .epg-btn{
+    border:1px solid #b9d8ff;background:#e8f3ff;color:var(--primary);
+    font-size:12px;padding:3px 8px;border-radius:3px;margin-left:4px;line-height:1.2;
+    transition:all .15s;
+  }
+  .epg-btn:hover{background:var(--primary);border-color:var(--primary);color:#fff;}
+  input[type="checkbox"]{width:13px;height:13px;accent-color:var(--primary);vertical-align:middle;margin:0;cursor:pointer;}
+  .pager{
+    display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:14px 16px 2px;
+    color:var(--text-3);font-size:12px;flex-wrap:wrap;
+  }
+  .pager-nums{display:flex;align-items:center;gap:4px;}
+  .page-num{
+    min-width:24px;height:24px;border:1px solid var(--border-input);background:#fff;border-radius:3px;
+    color:var(--text-2);padding:0 5px;font-size:12px;
+  }
+  .page-num.current{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .page-num:hover:not(.current){border-color:var(--primary);color:var(--primary);}
+  .pager select{height:26px;border:1px solid var(--border-input);border-radius:3px;background:#fff;padding:0 4px;font-size:12px;}
+  .pager input{width:46px;height:26px;border:1px solid var(--border-input);border-radius:3px;padding:0 6px;font-size:12px;}
+
+  /* ---------- 弹窗 ---------- */
+  .overlay{
+    position:fixed;inset:0;background:rgba(18,26,38,.45);display:none;
+    align-items:center;justify-content:center;padding:24px;z-index:100;
+  }
+  .overlay.show{display:flex;}
+  .modal{
+    width:min(1160px,100%);max-height:90vh;background:#fff;border-radius:4px;
+    box-shadow:0 12px 40px rgba(0,0,0,.22);display:flex;flex-direction:column;overflow:hidden;
+    animation:pop .18s ease-out;
+  }
+  @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.99);}to{opacity:1;transform:none;}}
+  .modal-head{
+    height:46px;flex:0 0 46px;padding:0 20px;border-bottom:1px solid var(--border);
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  .modal-head h2{font-size:14px;margin:0;font-weight:600;}
+  .modal-body{overflow:auto;padding:16px 20px 20px;}
+  .detail-block{border:1px solid var(--border);border-radius:3px;margin-bottom:12px;}
+  .block-title{
+    background:var(--thead);border-bottom:1px solid var(--border);height:34px;
+    display:flex;align-items:center;padding:0 14px;font-size:12.5px;font-weight:600;color:#4e5969;
+  }
+  .block-body{padding:12px 14px;}
+  .meta-row{display:flex;align-items:center;gap:26px;flex-wrap:wrap;margin-bottom:6px;}
+  .meta-row:last-child{margin-bottom:0;}
+  .meta{font-size:12.5px;color:var(--text-2);}
+  .meta b{color:var(--text);font-weight:500;}
+  .date-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .date-row .label{font-size:12.5px;color:var(--text-2);}
+  .date-box{display:flex;align-items:center;gap:7px;}
+  .date-box .control{width:126px;}
+  .date-box .control input{padding-right:24px;}
+  .date-box .control::after{
+    content:"";right:9px;top:8px;width:12px;height:12px;border:1px solid #a9b0ba;border-radius:2px;transform:none;
+  }
+  .date-sep{color:var(--text-3);}
+  .epg-table{min-width:1020px;}
+  .epg-table th,.epg-table td{height:34px;padding:0 9px;}
+  .epg-table td.desc{color:var(--text-2);max-width:260px;}
+  .thumb{
+    display:inline-grid;place-items:center;min-width:46px;height:24px;padding:0 6px;
+    background:#111;color:#fff;font-size:11px;border-radius:2px;line-height:1;
+  }
+  .empty-cell{color:#c9cdd4;}
+  .modal-foot{
+    border-top:1px solid var(--border);padding:10px 20px;display:flex;justify-content:space-between;
+    align-items:center;color:var(--text-3);font-size:12px;flex:0 0 auto;
+  }
+  .mini-pager{display:flex;align-items:center;gap:4px;}
+
+  /* ---------- 提示 ---------- */
+  .toast{
+    position:fixed;top:70px;left:50%;transform:translate(-50%,-10px);
+    background:#1d2129;color:#fff;padding:9px 16px;border-radius:4px;font-size:12.5px;
+    box-shadow:0 6px 20px rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:all .22s;z-index:200;
+    max-width:80vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0);}
+  .hint{
+    margin:0 0 12px;font-size:12px;color:#6b7793;background:#eaf2ff;border:1px solid #d6e6ff;
+    padding:8px 12px;border-radius:3px;
+  }
+  .hint b{color:var(--primary);font-weight:600;}
+
+  @media (max-width:1100px){
+    .filter-grid{grid-template-columns:repeat(3,minmax(150px,1fr));}
+  }
+  @media (max-width:760px){
+    .sidebar{display:none;}
+    .content{padding:12px;}
+    .filter-grid{grid-template-columns:repeat(2,minmax(130px,1fr));}
+    .topbar{padding:0 14px;}
+    .modal-foot{flex-wrap:wrap;gap:8px;}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- 侧边栏 -->
+  <aside class="sidebar" aria-label="主导航">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>海外媒资</div>
+    <nav class="nav">
+      <div class="nav-item"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="1.5" width="5" height="5"/><rect x="9.5" y="1.5" width="5" height="5"/><rect x="1.5" y="9.5" width="5" height="5"/><rect x="9.5" y="9.5" width="5" height="5"/></svg>Dashboard</div>
+      <div class="nav-item"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 3h12v10H2zM4 6h8M4 9h5"/></svg>推送管理<span class="chev">▾</span></div>
+      <div class="nav-item"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 4h12v9H2zM5 2h6M5 7h6M5 10h4"/></svg>媒资管理<span class="chev">▴</span></div>
+      <div class="nav-item sub">消息源</div>
+      <div class="nav-item sub">媒资库</div>
+      <div class="nav-item sub active" aria-current="page">媒资查询</div>
+      <div class="nav-item sub">字幕管理</div>
+      <div class="nav-item sub">封面管理</div>
+      <div class="nav-item sub">本地化管理</div>
+      <div class="nav-item"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 5l5-3 5 3v6l-5 3-5-3z"/></svg>标签管理<span class="chev">▾</span></div>
+      <div class="nav-item"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 13h12M4 9v4M8 5v8M12 7v6"/></svg>数据管理<span class="chev">▾</span></div>
+      <div class="nav-item"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="5" r="2.5"/><path d="M3 14c0-2.5 2.2-4 5-4s5 1.5 5 4"/></svg>用户管理<span class="chev">▾</span></div>
+      <div class="nav-item"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.5l2 1.5"/></svg>系统管理<span class="chev">▾</span></div>
+    </nav>
+  </aside>
+
+  <!-- 主内容 -->
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn" type="button" aria-label="收起菜单" onclick="toast('侧边栏收起/展开')">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 4h12M2 8h12M2 12h12"/></svg>
+      </button>
+      <div class="user">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2.5 7.5L8 2.5l5.5 5"/><path d="M4 7v6h8V7"/><path d="M6.5 13V9.5h3V13"/></svg>
+        郭华利
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="crumb">首页 <span>/</span> 媒资管理 <span>/</span> 媒资查询</div>
+      <div class="hint">交互说明：当前筛选条件为 <b>播放形式 = URL</b> 且 <b>分类 = Live</b>，操作列显示「查看节目单」。修改任一条件后按钮自动隐藏，点击「重置」可清空条件。</div>
+
+      <!-- 筛选区 -->
+      <section class="card filters" aria-label="筛选条件">
+        <div class="filter-grid">
+          <div class="field">
+            <label for="f-id">媒资ID</label>
+            <div class="control"><input id="f-id" type="text" placeholder="请输入MediaID，最多20条"></div>
+          </div>
+          <div class="field">
+            <label for="f-provider">内容商</label>
+            <div class="control"><select id="f-provider" data-empty="true"><option value="" selected>请选择内容商</option><option>amagi</option><option>DSC</option><option>LSJY</option><option>TCLAD</option></select></div>
+          </div>
+          <div class="field">
+            <label for="f-country">可用国家</label>
+            <div class="control"><select id="f-country" data-empty="true"><option value="" selected>请选择所属国家</option><option>印度</option><option>英国</option><option>全球</option><option>泰国</option><option>澳大利亚, 英国</option></select></div>
+          </div>
+          <div class="field">
+            <label for="f-title">媒资标题</label>
+            <div class="control"><input id="f-title" type="text" placeholder="请选择"></div>
+          </div>
+          <div class="field">
+            <label for="f-playback">播放形式</label>
+            <div class="control">
+              <select id="f-playback" class="cond" aria-label="播放形式">
+                <option value="">请选择</option>
+                <option value="URL" selected>URL</option>
+                <option value="HLS">HLS</option>
+                <option value="MP4">MP4</option>
+                <option value="直播源">直播源</option>
+              </select>
+              <button class="chip-clear" type="button" data-clear="f-playback" aria-label="清除播放形式" hidden>×</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-status">媒资状态</label>
+            <div class="control"><select id="f-status" data-empty="true"><option value="" selected>请选择</option><option>上线</option><option>下线</option></select></div>
+          </div>
+
+          <div class="field">
+            <label for="f-deploy">部署状态</label>
+            <div class="control"><select id="f-deploy" data-empty="true"><option value="" selected>请选择</option><option>待打标</option><option>待部署</option><option>已部署</option><option>已下线</option></select></div>
+          </div>
+          <div class="field">
+            <label for="f-category">分类</label>
+            <div class="control">
+              <select id="f-category" class="cond" aria-label="分类">
+                <option value="">请选择</option>
+                <option value="Live" selected>Live</option>
+                <option value="Movie">Movie</option>
+                <option value="Series">Series</option>
+                <option value="News">News</option>
+              </select>
+              <button class="chip-clear" type="button" data-clear="f-category" aria-label="清除分类" hidden>×</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-type">类型</label>
+            <div class="control"><select id="f-type" data-empty="true"><option value="" selected>请选择类型</option><option>频道</option><option>节目</option></select></div>
+          </div>
+          <div class="field">
+            <label for="f-lang">语言</label>
+            <div class="control"><select id="f-lang" data-empty="true"><option value="" selected>请选择</option><option>英语</option><option>法语</option><option>中文</option></select></div>
+          </div>
+          <div class="field">
+            <label for="f-sublang">字幕语言</label>
+            <div class="control"><select id="f-sublang" data-empty="true"><option value="" selected>请选择</option><option>英语</option><option>法语</option></select></div>
+          </div>
+          <div class="field">
+            <label for="f-level">媒资层级</label>
+            <div class="control"><select id="f-level" data-empty="true"><option value="" selected>请选择媒资层级</option><option>一级</option><option>二级</option></select></div>
+          </div>
+
+          <div class="field">
+            <label for="f-drm">是否DRM</label>
+            <div class="control"><select id="f-drm" data-empty="true"><option value="" selected>请选择</option><option>是</option><option>否</option></select></div>
+          </div>
+          <div class="field">
+            <label for="f-tagged">是否打标</label>
+            <div class="control"><select id="f-tagged" data-empty="true"><option value="" selected>请选择</option><option>是</option><option>否</option></select></div>
+          </div>
+          <div class="filter-actions">
+            <button class="help" type="button" aria-label="筛选帮助" onclick="toast('播放形式 = URL 且 分类 = Live 时，操作列显示「查看节目单」')">?</button>
+            <button class="btn btn-primary" type="button" id="btn-query">查询</button>
+            <button class="btn" type="button" id="btn-reset">重置</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 列表区 -->
+      <section class="card table-card" aria-label="媒资列表">
+        <div class="toolbar">
+          <button class="btn btn-primary btn-sm" type="button" onclick="toast('已提交下线')">下线</button>
+          <button class="btn btn-primary btn-sm" type="button" onclick="toast('已生成下载条件')">条件下载</button>
+          <button class="btn btn-primary btn-sm" type="button" onclick="toast('导出任务已创建')">导出</button>
+          <div class="control lang-select"><select aria-label="选择下载语言" data-empty="true"><option value="" selected>选择下载语言</option><option>简体中文</option><option>English</option></select></div>
+          <button class="btn btn-soft btn-sm" type="button" onclick="toast('已进入本地化语言创建')">创建本地化语言</button>
+          <button class="btn btn-soft btn-sm" type="button" onclick="toast('请选择导入文件')">批量导入 ▾</button>
+          <button class="btn btn-sm" type="button" disabled>一键下线</button>
+        </div>
+        <div class="table-scroll">
+          <table id="media-table">
+            <colgroup>
+              <col style="width:40px"><col style="width:19%"><col style="width:7%"><col style="width:12%">
+              <col style="width:14%"><col style="width:8%"><col style="width:8%"><col style="width:9%"><col style="width:17%">
+            </colgroup>
+            <thead><tr>
+              <th scope="col"><input type="checkbox" id="check-all" aria-label="全选"></th>
+              <th scope="col">媒资ID</th><th scope="col">内容商</th><th scope="col">可用国家</th>
+              <th scope="col">媒资标题</th><th scope="col">播放形式</th><th scope="col">媒资状态</th>
+              <th scope="col">部署状态</th><th scope="col">操作</th>
+            </tr></thead>
+            <tbody id="media-body"></tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <span>显示第 1 至 10 项结果，共 8309 项</span>
+          <div class="pager-nums">
+            <button class="page-num current" type="button">1</button>
+            <button class="page-num" type="button">2</button>
+            <button class="page-num" type="button">3</button>
+            <button class="page-num" type="button">4</button>
+            <button class="page-num" type="button">5</button>
+            <button class="page-num" type="button" aria-label="下一页">›</button>
+          </div>
+          <select aria-label="每页条数"><option>10条/页</option><option>20条/页</option></select>
+          <span>前往 <input type="text" aria-label="跳转页码" value="1"> 页</span>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- 节目单弹窗 -->
+<div class="overlay" id="overlay" role="presentation">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-head">
+      <h2 id="modal-title">媒资详情</h2>
+      <button class="icon-btn" type="button" id="modal-close" aria-label="关闭弹窗">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="detail-block">
+        <div class="block-title">媒资详情</div>
+        <div class="block-body">
+          <div class="meta-row">
+            <div class="meta">媒资ID：<b id="m-id">—</b></div>
+          </div>
+          <div class="meta-row">
+            <div class="meta">内容商：<b id="m-provider">—</b></div>
+            <div class="meta">播放形式：<b id="m-playback">—</b></div>
+            <div class="meta">分类：<b id="m-category">—</b></div>
+          </div>
+        </div>
+      </div>
+      <div class="detail-block">
+        <div class="block-title">媒资信息</div>
+        <div class="block-body">
+          <div class="meta-row"><div class="meta">媒资标题：<b id="m-title">—</b></div></div>
+          <div class="date-row">
+            <span class="label">日期：</span>
+            <div class="date-box">
+              <div class="control"><input type="text" id="date-start" value="2026-12-04" placeholder="YYYY-MM-DD" aria-label="开始日期"></div>
+              <span class="date-sep">~</span>
+              <div class="control"><input type="text" id="date-end" value="2026-12-04" placeholder="YYYY-MM-DD" aria-label="结束日期"></div>
+            </div>
+            <button class="btn btn-primary btn-sm" type="button" id="btn-download">下载节目单</button>
+            <div class="control lang-select" style="width:150px;">
+              <select id="m-lang" data-empty="true" aria-label="选择语言">
+                <option value="" selected>请选择语言</option><option>简体中文</option><option>English</option><option>Français</option>
+              </select>
+            </div>
+            <button class="btn btn-sm" type="button" id="btn-localize" disabled>创建本地化语言</button>
+          </div>
+        </div>
+      </div>
+      <div class="detail-block" style="margin-bottom:0;">
+        <div class="block-title">节目单</div>
+        <div class="table-scroll">
+          <table class="epg-table">
+            <colgroup>
+              <col style="width:38px"><col style="width:15%"><col style="width:24%"><col style="width:24%">
+              <col style="width:6%"><col style="width:6%"><col style="width:7%"><col style="width:7%">
+              <col style="width:6%"><col style="width:9%">
+            </colgroup>
+            <thead><tr>
+              <th scope="col"><input type="checkbox" id="epg-all" aria-label="全选节目单"></th>
+              <th scope="col">节目单名称</th><th scope="col">播放时间(UTC+0)</th><th scope="col">简介</th>
+              <th scope="col">导演</th><th scope="col">演员</th><th scope="col">上映年份</th>
+              <th scope="col">海报</th><th scope="col">剧照</th><th scope="col">操作</th>
+            </tr></thead>
+            <tbody id="epg-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span>显示第 1 至 14 项结果，共 14 项</span>
+      <div class="mini-pager">
+        <button class="page-num current" type="button">1</button>
+        <button class="page-num" type="button">2</button>
+        <button class="page-num" type="button">›</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------------- 数据 ---------------- */
+  const mediaRows = [
+    {id:'6b0f1a6766afe459b973d8e9', provider:'amagi', country:'印度', title:'FirstPost', deploy:'待打标'},
+    {id:'6bd596f450a459e95560c',   provider:'DSC',   country:'英国', title:'Amarin TV', deploy:'已部署'},
+    {id:'6bc94d0606a459e91b84c',   provider:'LSJY',  country:'全球', title:'GMT Dambahub', deploy:'已部署'},
+    {id:'6bd249966a459e91b39c',    provider:'amagi', country:'印度', title:'Aaj Tak', deploy:'待打标'},
+    {id:'6bd0294866a459e91b199',   provider:'amagi', country:'印度', title:'Good News Today', deploy:'已部署'},
+    {id:'6bd0b5f3f66a459e91200b',  provider:'TCLAD', country:'澳大利亚, 英国', title:'The Garfield Show', deploy:'已部署'},
+    {id:'6bd856b666a459b9502c0',   provider:'amagi', country:'泰国, 格鲁吉亚, 文昌, 南非, 柬埔寨', title:'Kartoon Channel', deploy:'已部署'},
+    {id:'6bd85b0666a459b9502bf',   provider:'amagi', country:'泰国, 格鲁吉亚, 土耳其斯坦, 关岛', title:'Wild Stuff', deploy:'已部署'},
+    {id:'6bd85b6666a459b9502be',   provider:'amagi', country:'泰国, 格鲁吉亚, 土耳其斯坦, 关岛', title:'Trace Sport Stars', deploy:'已部署'},
+    {id:'6bc7386e462400d5ac9a3',   provider:'amagi', country:'英国, 泰国', title:'AmarinTv', deploy:'待打标'}
+  ];
+  const programs = [
+    ['Vintage Repeat','Global stories, sharp analysis, and a…'],
+    ['FP Africa','Your daily dose of U.S. politics, pop…'],
+    ['FP Africa','The latest news, views and develop…'],
+    ['Vintage Repeat','Global stories, sharp analysis, and a…'],
+    ['FP Africa','Your daily dose of U.S. politics, pop…'],
+    ['FP Africa','The latest news, views and develop…'],
+    ['Vintage Repeat','Global stories, sharp analysis, and a…'],
+    ['Vintage Repeat','Global stories, sharp analysis, and a…'],
+    ['Vintage Repeat','Global stories, sharp analysis, and a…'],
+    ['Vintage Repeat','Global stories, sharp analysis, and a…'],
+    ['F Live','Your window into what really matters.'],
+    ['X Revolutionary EP 5','The revolution is a weekly video…'],
+    ['F Live FP Repeat','The window into what really matters.'],
+    ['The Threat','The world faces an evolving threat…']
+  ];
+
+  /* ---------------- 通用提示 ---------------- */
+  let toastTimer = null;
+  function toast(msg){
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=>el.classList.remove('show'), 2200);
+  }
+
+  /* ---------------- 筛选联动 ---------------- */
+  const playback = document.getElementById('f-playback');
+  const category = document.getElementById('f-category');
+  const clearButtons = document.querySelectorAll('[data-clear]');
+
+  function showCondition(val){
+    const btn = document.querySelector('[data-clear="'+val+'"]');
+    if(btn) btn.hidden = !document.getElementById(val).value;
+    const sel = document.getElementById(val);
+    sel.dataset.empty = String(!sel.value);
+  }
+  function canShowEpg(){
+    return playback.value === 'URL' && category.value === 'Live';
+  }
+  function updateEpgButtons(){
+    document.querySelectorAll('.epg-btn').forEach(b=>{ b.hidden = !canShowEpg(); });
+  }
+  [playback, category].forEach(sel=>{
+    sel.addEventListener('change', ()=>{ showCondition(sel.id); updateEpgButtons(); });
+    showCondition(sel.id);
+  });
+  clearButtons.forEach(btn=>btn.addEventListener('click', ()=>{
+    const sel = document.getElementById(btn.dataset.clear);
+    sel.value = '';
+    showCondition(sel.id);
+    updateEpgButtons();
+    sel.focus();
+  }));
+  document.getElementById('btn-query').addEventListener('click', ()=>{
+    toast('查询完成：播放形式 = ' + (playback.value||'不限') + '，分类 = ' + (category.value||'不限'));
+  });
+  document.getElementById('btn-reset').addEventListener('click', ()=>{
+    document.querySelectorAll('.filters input, .filters select').forEach(el=>{
+      if(el.type==='checkbox') el.checked = false;
+      else el.value = '';
+      if(el.tagName==='SELECT') el.dataset.empty='true';
+    });
+    showCondition('f-playback'); showCondition('f-category'); updateEpgButtons();
+    toast('已清空全部筛选条件');
+  });
+
+  /* ---------------- 列表渲染 ---------------- */
+  const body = document.getElementById('media-body');
+  mediaRows.forEach((row,idx)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td><input type="checkbox" class="row-check" aria-label="选择第'+(idx+1)+'行"></td>'+
+      '<td class="id-cell" title="VideoID:'+row.id+'">VideoID:'+row.id+'</td>'+
+      '<td>'+row.provider+'</td>'+
+      '<td title="'+row.country+'">'+row.country+'</td>'+
+      '<td>'+row.title+'</td>'+
+      '<td>URL</td><td>上线</td><td>'+row.deploy+'</td>'+
+      '<td class="op-cell">'+
+        '<button class="op-link" type="button" data-act="详情">详情</button><span class="op-sep">|</span>'+
+        '<button class="op-link" type="button" data-act="编辑">编辑</button>'+
+        '<button class="epg-btn" type="button" data-epg>查看节目单</button>'+
+      '</td>';
+    tr.querySelector('[data-epg]').addEventListener('click', ()=>openModal(row));
+    tr.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',()=>toast(b.dataset.act+'：'+row.title)));
+    body.appendChild(tr);
+  });
+  updateEpgButtons();
+
+  document.getElementById('check-all').addEventListener('change', e=>{
+    document.querySelectorAll('.row-check').forEach(c=>c.checked=e.target.checked);
+  });
+
+  /* ---------------- 节目单弹窗 ---------------- */
+  const overlay = document.getElementById('overlay');
+  const closeBtn = document.getElementById('modal-close');
+  let lastFocus = null;
+
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function fmt(startHour, dateStr){
+    const d = dateStr || '2026-12-04';
+    const h0 = startHour, h1 = startHour+1;
+    return d+' '+pad(h0)+':00:00 ~ '+d+' '+pad(h1)+':00:00';
+  }
+  function renderPrograms(){
+    const raw = document.getElementById('date-start').value.trim();
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : '2026-12-04';
+    const tbody = document.getElementById('epg-body');
+    tbody.innerHTML = '';
+    programs.forEach((p,i)=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML =
+        '<td><input type="checkbox" aria-label="选择节目单 '+p[0]+'"></td>'+
+        '<td>'+p[0]+'</td>'+
+        '<td>'+fmt(i,date)+'</td>'+
+        '<td class="desc" title="'+p[1]+'">'+p[1]+'</td>'+
+        '<td class="empty-cell">—</td><td class="empty-cell">—</td><td>0</td>'+
+        '<td><span class="thumb">FirstPost</span></td>'+
+        '<td><span class="thumb">English</span></td>'+
+        '<td><button class="op-link" type="button">查看</button><span class="op-sep">|</span>'+
+        '<button class="op-link" type="button">编辑</button></td>';
+      tr.querySelectorAll('.op-link').forEach(b=>b.addEventListener('click',()=>toast(b.textContent+'：'+p[0])));
+      tbody.appendChild(tr);
+    });
+  }
+  function openModal(row){
+    lastFocus = document.activeElement;
+    document.getElementById('m-id').textContent = row.id;
+    document.getElementById('m-provider').textContent = row.provider;
+    document.getElementById('m-playback').textContent = playback.value || 'URL';
+    document.getElementById('m-category').textContent = category.value || 'Live';
+    document.getElementById('m-title').textContent = row.title;
+    renderPrograms();
+    overlay.classList.add('show');
+    document.body.style.overflow = 'hidden';
+    closeBtn.focus();
+  }
+  function closeModal(){
+    overlay.classList.remove('show');
+    document.body.style.overflow = '';
+    if(lastFocus) lastFocus.focus();
+  }
+  closeBtn.addEventListener('click', closeModal);
+  overlay.addEventListener('mousedown', e=>{ if(e.target===overlay) closeModal(); });
+  document.addEventListener('keydown', e=>{
+    if(e.key==='Escape' && overlay.classList.contains('show')) closeModal();
+  });
+
+  document.getElementById('date-start').addEventListener('change', renderPrograms);
+  document.getElementById('btn-download').addEventListener('click', ()=>{
+    const lang = document.getElementById('m-lang').value || '默认语言';
+    toast('节目单下载任务已提交（语言：'+lang+'）');
+  });
+  document.getElementById('m-lang').addEventListener('change', e=>{
+    document.getElementById('btn-localize').disabled = !e.target.value;
+    e.target.dataset.empty = String(!e.target.value);
+  });
+  document.getElementById('btn-localize').addEventListener('click', ()=>{
+    toast('已创建本地化语言：'+document.getElementById('m-lang').value);
+  });
+  document.getElementById('epg-all').addEventListener('change', e=>{
+    document.querySelectorAll('#epg-body input[type="checkbox"]').forEach(c=>c.checked=e.target.checked);
+  });
+})();
+</script>
+</body>
+</html>
